@@ -51,8 +51,12 @@ export default function CookieBanner({ measurementId, metaPixel = "", metaPixelP
     // An answer given in another tab: close this banner if it was only asking, or show the new answers on the switches.
     const off = onChoiceChange(() => {
       if (!fromSettings.current) {
-        setOpen(needsAnswer());
-        return setManaging(false);
+        // close only when nothing is left to ask; otherwise stay where the visitor is (Manage included)
+        if (!needsAnswer()) {
+          setOpen(false);
+          setManaging(false);
+        }
+        return;
       }
       const now = choices();
       setPicks({ analytics: now.analytics === "granted", advertising: now.advertising === "granted" });
