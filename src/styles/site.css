@@ -4952,7 +4952,7 @@ input[readonly] {
 .cookie-switch:checked::after { transform: translateX(18px); }
 .cookie-switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .cookie-choice.is-locked { cursor: default; }
-.cookie-switch:disabled { cursor: not-allowed; opacity: 0.45; }
+.cookie-switch:disabled { cursor: not-allowed; } /* stays dark: Necessary is on */
 @media (max-width: 600px) {
   .cookie-banner.is-detailed .cookie-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); }
   .cookie-banner.is-detailed .cookie-actions .cookie-btn { min-width: 0; padding: 10px 6px; font-size: 13px; white-space: nowrap; }

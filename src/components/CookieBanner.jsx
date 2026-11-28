@@ -21,7 +21,7 @@ const KINDS = [
     key: "advertising",
     title: "Advertising (Meta)",
     text: "Measures our ads on Facebook and Instagram and shows them again to people who visited. Meta receives the pages you open and your browser's details, may link them to your Facebook or Instagram account, and may process them outside your country.",
-    ask: "Meta advertising cookies, which measure our Facebook and Instagram ads",
+    ask: "Meta advertising cookies, which measure our Facebook and Instagram ads and show them to people who've visited",
   },
 ];
 
@@ -30,8 +30,8 @@ export default function CookieBanner({ measurementId, metaPixel = "", metaPixelP
   const [managing, setManaging] = useState(false);
   const [picks, setPicks] = useState({ analytics: false, advertising: false });
   const firstSwitch = useRef(null);
-  const managingRef = useRef(false);
-  managingRef.current = managing;
+  const fromSettings = useRef(false); // opened with Cookie settings, not asking on a first visit
+  const returnTo = useRef(null); // where focus goes back to when it closes
   useEffect(() => {
     if (managing) firstSwitch.current?.focus(); // Manage opens the switches: start on the first one that can change
   }, [managing]);
@@ -40,6 +40,8 @@ export default function CookieBanner({ measurementId, metaPixel = "", metaPixelP
     setOpen(needsAnswer());
     const again = () => {
       if (!analyticsEnabled()) return;
+      fromSettings.current = true;
+      returnTo.current = document.activeElement;
       const now = choices();
       setPicks({ analytics: now.analytics === "granted", advertising: now.advertising === "granted" });
       setManaging(true);
@@ -48,7 +50,10 @@ export default function CookieBanner({ measurementId, metaPixel = "", metaPixelP
     window.addEventListener("ga:cookie-settings", again);
     // An answer given in another tab: close this banner if it was only asking, or show the new answers on the switches.
     const off = onChoiceChange(() => {
-      if (!managingRef.current) return setOpen(needsAnswer());
+      if (!fromSettings.current) {
+        setOpen(needsAnswer());
+        return setManaging(false);
+      }
       const now = choices();
       setPicks({ analytics: now.analytics === "granted", advertising: now.advertising === "granted" });
     });
@@ -65,6 +70,9 @@ export default function CookieBanner({ measurementId, metaPixel = "", metaPixelP
     setChoices(Object.fromEntries(kinds.map((k) => [k.key, pick(k) ? "granted" : "denied"])));
     setOpen(false);
     setManaging(false);
+    fromSettings.current = false;
+    returnTo.current?.focus?.();
+    returnTo.current = null;
   };
   const policy = <a href={policyHref}>Cookie policy</a>;
 
@@ -76,7 +84,7 @@ export default function CookieBanner({ measurementId, metaPixel = "", metaPixelP
             Cookies
           </p>
           <p id="cookie-text">
-            {countsVisits ? "We count visits without cookies. " : ""}Necessary cookies keep the site working. Press OK to also
+            {countsVisits ? "We count visits without cookies. " : ""}A necessary cookie remembers your choice. Press OK to also
             allow {kinds.map((k) => k.ask).join(", and ")}, or Manage to pick which ones. Your choice covers Global Alfabet's
             sites. {policy}
           </p>
@@ -100,7 +108,7 @@ export default function CookieBanner({ measurementId, metaPixel = "", metaPixelP
           Cookie settings
         </p>
         <p id="cookie-text">
-          Necessary cookies are always on. Choose which others we may use, then save. Your choice covers Global Alfabet's
+          The necessary cookie is always on. Choose which others we may use, then save. Your choice covers Global Alfabet's
           sites. {policy}
         </p>
       </div>
@@ -109,7 +117,7 @@ export default function CookieBanner({ measurementId, metaPixel = "", metaPixelP
           <label className="cookie-choice is-locked">
             <span>
               <strong>Necessary</strong>
-              <span>Keep the site working, such as remembering this choice. Always on.</span>
+              <span>Remembers your cookie choice. Always on.</span>
             </span>
             <input type="checkbox" role="switch" className="cookie-switch" checked disabled readOnly />
           </label>
